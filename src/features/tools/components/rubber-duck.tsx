@@ -28,6 +28,7 @@ const supportResponses = [
     "Did you try doing what the error message says?",
     "Did you clear your cache?",
     "Have you checked whether you are looking in the right environment?",
+    "Did you ask Claude?",
 ];
 
 function RubberDuck({ title, description }: ToolData) {
