@@ -7,6 +7,7 @@ import { RubberDuck } from "./rubber-duck";
 import { CurlBuilder } from "./curl-builder";
 import { BabyTracker } from "./baby-tracker";
 import { ChildcareSubsidyCalculator } from "./childcare-subsidy-calculator";
+import { EnergyCostCalculator } from "./energy-cost-calculator";
 
 import { Metadata } from "next";
 import { ReactNode } from "react";
@@ -26,6 +27,15 @@ export const CHILDCARE_SUBSIDY_CALCULATOR: Tool = {
     slug: "childcare-subsidy-calculator",
     tags: ["finance", "parenting"],
     component: (props) => <ChildcareSubsidyCalculator {...props} />,
+};
+
+export const ENERGY_COST_CALCULATOR: Tool = {
+    title: "Energy Cost Calculator",
+    description:
+        "Upload half hourly meter data and compare what your electricity costs on different tariff plans",
+    slug: "energy-cost-calculator",
+    tags: ["finance"],
+    component: (props) => <EnergyCostCalculator {...props} />,
 };
 
 export const RUBBER_DUCK: Tool = {
@@ -101,6 +111,7 @@ export const TOOLS: Tool[] = [
     BABY_TRACKER,
     CHILDCARE_SUBSIDY_CALCULATOR,
     CURL_BUILDER,
+    ENERGY_COST_CALCULATOR,
     RUBBER_DUCK,
     COLOUR_CONVERTER,
     THAI_TIME_CONVERTER,
