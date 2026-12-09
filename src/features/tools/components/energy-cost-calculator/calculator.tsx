@@ -54,6 +54,7 @@ function Calculator() {
                 <Input
                     id="meter-data"
                     type="file"
+                    className="file:mr-4 file:h-full file:cursor-pointer"
                     accept=".csv,text/csv"
                     onChange={onFileChange}
                 />
