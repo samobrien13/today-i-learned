@@ -15,9 +15,9 @@ import {
     findCoverageErrors,
     formatSlot,
     Plan,
-    SLOTS_PER_DAY,
     TariffPeriod,
 } from "@/features/tools/lib/energy-cost";
+import { SLOTS_PER_DAY } from "@/features/tools/lib/meter-data/usage";
 
 const SLOT_ITEMS = Array.from({ length: SLOTS_PER_DAY }, (_, slot) => ({
     value: slot,

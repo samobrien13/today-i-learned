@@ -20,11 +20,11 @@ import {
 import {
     calculateDailyCosts,
     DailyCost,
-    DailyUsage,
     findCoverageErrors,
     formatCents,
     Plan,
 } from "@/features/tools/lib/energy-cost";
+import { DailyUsage } from "@/features/tools/lib/meter-data/usage";
 import { CostGraph, PlanCosts } from "./graph";
 
 const COMPARE = "compare";
