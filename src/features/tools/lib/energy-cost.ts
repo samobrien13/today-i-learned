@@ -1,11 +1,4 @@
-export const SLOTS_PER_DAY = 48;
-
-export type DailyUsage = {
-    date: string;
-    consumption: number[];
-    generation: number[];
-    controlledLoad: number[];
-};
+import { DailyUsage, SLOTS_PER_DAY } from "./meter-data/usage";
 
 export type TariffPeriod = {
     id: string;
@@ -38,92 +31,6 @@ export type CoverageError = {
     start: number;
     end: number;
 };
-
-const READING_TYPES: Record<string, keyof Omit<DailyUsage, "date">> = {
-    consumption: "consumption",
-    generation: "generation",
-    "controlled load consumption": "controlledLoad",
-};
-
-const INTERVAL_HEADER = /^\d{2}:\d{2} - \d{2}:\d{2}$/;
-
-function splitCsvLine(line: string) {
-    return line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, ""));
-}
-
-function toIsoDate(value: string) {
-    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    if (!match) {
-        throw new Error(`Invalid date "${value}", expected D/MM/YYYY`);
-    }
-    const [, day, month, year] = match;
-    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-}
-
-function emptyDay(date: string): DailyUsage {
-    return {
-        date,
-        consumption: Array(SLOTS_PER_DAY).fill(0),
-        generation: Array(SLOTS_PER_DAY).fill(0),
-        controlledLoad: Array(SLOTS_PER_DAY).fill(0),
-    };
-}
-
-export function parseMeterUsageCsv(csv: string): DailyUsage[] {
-    const lines = csv
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-    if (lines.length < 2) {
-        throw new Error("File has no meter readings");
-    }
-
-    const header = splitCsvLine(lines[0]).map((cell) => cell.toUpperCase());
-    const typeIndex = header.indexOf("CON/GEN");
-    const dateIndex = header.indexOf("DATE");
-    const firstInterval = header.findIndex((cell) =>
-        INTERVAL_HEADER.test(cell),
-    );
-    const intervalCount = header.filter((cell) =>
-        INTERVAL_HEADER.test(cell),
-    ).length;
-
-    if (typeIndex === -1 || dateIndex === -1) {
-        throw new Error("Missing CON/GEN or DATE column");
-    }
-    if (firstInterval === -1 || intervalCount !== SLOTS_PER_DAY) {
-        throw new Error("Expected 48 half hour interval columns");
-    }
-
-    const days = new Map<string, DailyUsage>();
-
-    for (const line of lines.slice(1)) {
-        const cells = splitCsvLine(line);
-        const type = READING_TYPES[cells[typeIndex]?.toLowerCase()];
-        if (!type) {
-            continue;
-        }
-        const date = toIsoDate(cells[dateIndex]);
-        const day = days.get(date) ?? emptyDay(date);
-        day[type] = cells
-            .slice(firstInterval, firstInterval + SLOTS_PER_DAY)
-            .map((value) => {
-                const kwh = Number(value);
-                if (value === "" || Number.isNaN(kwh)) {
-                    throw new Error(`Invalid reading "${value}" on ${date}`);
-                }
-                return kwh;
-            });
-        days.set(date, day);
-    }
-
-    if (days.size === 0) {
-        throw new Error("File has no meter readings");
-    }
-
-    return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
 
 function periodSlots({ start, end }: Pick<TariffPeriod, "start" | "end">) {
     const length =

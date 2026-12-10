@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import useLocalStorage from "@/hooks/use-local-storage";
+import { Plan } from "@/features/tools/lib/energy-cost";
 import {
-    DailyUsage,
-    parseMeterUsageCsv,
-    Plan,
-} from "@/features/tools/lib/energy-cost";
+    METER_DATA_PARSERS,
+    parseMeterData,
+} from "@/features/tools/lib/meter-data";
+import { DailyUsage, MeterData } from "@/features/tools/lib/meter-data/usage";
 import { createPlan, PlanEditor } from "./plan-editor";
 import { Results } from "./results";
 
@@ -24,7 +25,7 @@ function sumKwh(usage: DailyUsage[], key: keyof Omit<DailyUsage, "date">) {
 }
 
 function Calculator() {
-    const [usage, setUsage] = useState<DailyUsage[]>([]);
+    const [meterData, setMeterData] = useState<MeterData | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [plans, setPlans] = useLocalStorage<Plan[]>(STORAGE_KEY, [
         createPlan("Plan A"),
@@ -36,13 +37,15 @@ function Calculator() {
             return;
         }
         try {
-            setUsage(parseMeterUsageCsv(await file.text()));
+            setMeterData(parseMeterData(await file.text()));
             setError(null);
         } catch (e) {
-            setUsage([]);
+            setMeterData(null);
             setError(e instanceof Error ? e.message : "Unable to read file");
         }
     };
+
+    const usage = meterData?.days ?? [];
 
     const updatePlan = (plan: Plan) =>
         setPlans(plans.map((p) => (p.id === plan.id ? plan : p)));
@@ -55,16 +58,20 @@ function Calculator() {
                     id="meter-data"
                     type="file"
                     className="file:mr-4 file:h-full file:cursor-pointer"
-                    accept=".csv,text/csv"
+                    accept=".csv,.dat,.txt,text/csv"
                     onChange={onFileChange}
                 />
                 <FieldDescription>
                     {error ??
-                        "CSV of half hour interval data downloaded from your energy distributor. The file stays in your browser."}
+                        `Interval data from your energy distributor or retailer (${METER_DATA_PARSERS.map((p) => p.name).join(", ")}). The file stays in your browser.`}
                 </FieldDescription>
             </Field>
-            {usage.length > 0 ? (
+            {meterData ? (
                 <div className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                    <span>
+                        {meterData.format}
+                        {meterData.nmi ? ` · NMI ${meterData.nmi}` : ""}
+                    </span>
                     <span>
                         {usage[0].date} to {usage.at(-1)?.date} ({usage.length}{" "}
                         days)
@@ -74,6 +81,12 @@ function Calculator() {
                     <span>
                         Controlled load {sumKwh(usage, "controlledLoad")} kWh
                     </span>
+                    {meterData.estimatedReadings > 0 ? (
+                        <span>
+                            {meterData.estimatedReadings} of{" "}
+                            {meterData.readings} readings estimated
+                        </span>
+                    ) : null}
                 </div>
             ) : null}
             <div className="grid gap-4 lg:grid-cols-2">
