@@ -5,12 +5,10 @@ import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Link } from "@/components/ui/link";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { Plan } from "@/features/tools/lib/energy-cost";
-import {
-    METER_DATA_PARSERS,
-    parseMeterData,
-} from "@/features/tools/lib/meter-data";
+import { parseMeterData } from "@/features/tools/lib/meter-data";
 import { DailyUsage, MeterData } from "@/features/tools/lib/meter-data/usage";
 import { createPlan, PlanEditor } from "./plan-editor";
 import { Results } from "./results";
@@ -53,7 +51,7 @@ function Calculator() {
     return (
         <>
             <Field data-invalid={error ? true : undefined}>
-                <FieldLabel htmlFor="meter-data">Meter usage data</FieldLabel>
+                <FieldLabel htmlFor="meter-data">NEM12 meter data</FieldLabel>
                 <Input
                     id="meter-data"
                     type="file"
@@ -63,15 +61,43 @@ function Calculator() {
                 />
                 <FieldDescription>
                     {error ??
-                        `Interval data from your energy distributor or retailer (${METER_DATA_PARSERS.map((p) => p.name).join(", ")}). The file stays in your browser.`}
+                        "Interval data from your energy distributor in NEM12 format. The file stays in your browser."}
                 </FieldDescription>
             </Field>
+            <div className="text-muted-foreground flex flex-col gap-2 text-sm">
+                <p>
+                    NEM12 is the standard file format the Australian Energy
+                    Market Operator (AEMO) sets for smart meter interval data.
+                    Every distributor in the National Electricity Market can
+                    supply it, so it works no matter who your retailer is.
+                </p>
+                <p>
+                    It is a CSV file where the first number on each line says
+                    what the line holds. A <code>100</code> line is the header.
+                    A <code>200</code> line starts a data stream for your meter
+                    (NMI), with its channel (<code>E1</code> for general usage,{" "}
+                    <code>E2</code> for controlled load, <code>B1</code> for
+                    solar export), unit and interval length. Each{" "}
+                    <code>300</code> line holds one day of 5, 15 or 30 minute
+                    readings, <code>400</code> lines flag estimated readings and{" "}
+                    <code>900</code> ends the file.
+                </p>
+                <p>
+                    In south east Queensland you can request your NEM12 file
+                    with the{" "}
+                    <Link
+                        href="https://www.energex.com.au/contact-us/forms/metering-data-request-form"
+                        external
+                    >
+                        Energex metering data request form
+                    </Link>
+                    . Elsewhere, ask your local distributor for your meter data
+                    in NEM12 format.
+                </p>
+            </div>
             {meterData ? (
                 <div className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                    <span>
-                        {meterData.format}
-                        {meterData.nmi ? ` · NMI ${meterData.nmi}` : ""}
-                    </span>
+                    {meterData.nmi ? <span>NMI {meterData.nmi}</span> : null}
                     <span>
                         {usage[0].date} to {usage.at(-1)?.date} ({usage.length}{" "}
                         days)

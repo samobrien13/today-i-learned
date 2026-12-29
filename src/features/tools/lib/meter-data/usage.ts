@@ -12,17 +12,10 @@ export type DailyUsage = {
 };
 
 export type MeterData = {
-    format: string;
     nmi: string | null;
     days: DailyUsage[];
     readings: number;
     estimatedReadings: number;
-};
-
-export type MeterDataParser = {
-    name: string;
-    detect: (rows: string[][]) => boolean;
-    parse: (rows: string[][]) => MeterData;
 };
 
 export function splitCsv(csv: string): string[][] {
@@ -33,51 +26,6 @@ export function splitCsv(csv: string): string[][] {
         .map((line) =>
             line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, "")),
         );
-}
-
-export function normaliseHeader(header: string[]) {
-    return header.map((cell) => cell.toLowerCase().replace(/[^a-z0-9/?]/g, ""));
-}
-
-function isoDate(year: string, month: string, day: string) {
-    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-}
-
-export function parseDate(value: string) {
-    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    if (!match) {
-        throw new Error(`Invalid date "${value}", expected D/MM/YYYY`);
-    }
-    const [, day, month, year] = match;
-    return isoDate(year, month, day);
-}
-
-export function parseDateTime(value: string) {
-    const match =
-        /^(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4})-(\d{2})-(\d{2}))[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i.exec(
-            value,
-        );
-    if (!match) {
-        throw new Error(`Invalid date and time "${value}"`);
-    }
-    const [, d, m, y, isoY, isoM, isoD, h, minute, second, meridiem] = match;
-    let hour = Number(h);
-    if (meridiem) {
-        hour = (hour % 12) + (meridiem.toUpperCase() === "PM" ? 12 : 0);
-    }
-    const date = y ? isoDate(y, m, d) : isoDate(isoY, isoM, isoD);
-    const minuteOfDay = hour * 60 + Number(minute);
-    const [year, month, day] = date.split("-").map(Number);
-    const timestamp =
-        Date.UTC(
-            year,
-            month - 1,
-            day,
-            hour,
-            Number(minute),
-            Number(second ?? 0),
-        ) / 60000;
-    return { date, minuteOfDay, timestamp };
 }
 
 export function parseKwh(value: string | undefined, context: string) {
@@ -109,7 +57,7 @@ function emptyDay(date: string): DailyUsage {
     };
 }
 
-export function createUsageCollector(format: string) {
+export function createUsageCollector() {
     const days = new Map<string, DailyUsage>();
     const nmis = new Set<string>();
     let readings = 0;
@@ -152,7 +100,6 @@ export function createUsageCollector(format: string) {
                 throw new Error("File has no interval readings");
             }
             return {
-                format,
                 nmi: [...nmis][0] ?? null,
                 days: [...days.values()].sort((a, b) =>
                     a.date.localeCompare(b.date),
